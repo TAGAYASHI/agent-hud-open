@@ -1,0 +1,54 @@
+name: MacBook Air installer
+
+on:
+  push:
+    branches: [build/macbook-air]
+    paths: [.github/workflows/macbook-air.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      CI: 'true'
+      APPLE_SIGNING_IDENTITY: '-'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - run: pnpm install --frozen-lockfile
+      - name: Build and verify arm64 application
+        run: |
+          pnpm --filter @agent-hud/desktop exec tauri build --bundles app
+          app='target/release/bundle/macos/Agent HUD.app'
+          test -d "$app"
+          lipo -verify_arch arm64 "$app/Contents/MacOS/Agent HUD"
+          for helper in agent-hud-engine agent-hud-acp agent-hud-mcp; do
+            test -x "$app/Contents/Resources/$helper"
+            lipo -verify_arch arm64 "$app/Contents/Resources/$helper"
+          done
+          codesign --verify --deep --strict "$app"
+      - name: Create installer and checksum
+        run: |
+          mkdir -p installer disk-image
+          ditto 'target/release/bundle/macos/Agent HUD.app' 'disk-image/Agent HUD.app'
+          ln -s /Applications disk-image/Applications
+          hdiutil create -volname 'Agent HUD' -srcfolder disk-image -format UDZO installer/Agent-HUD-macOS-arm64.dmg
+          hdiutil verify installer/Agent-HUD-macOS-arm64.dmg
+          (cd installer && shasum -a 256 Agent-HUD-macOS-arm64.dmg > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-hud-macos-arm64
+          path: installer/
+          if-no-files-found: error
