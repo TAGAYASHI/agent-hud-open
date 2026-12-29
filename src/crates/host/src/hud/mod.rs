@@ -77,16 +77,6 @@ pub(crate) use plans::Planner;
 pub(crate) use screen::Screen;
 use snap::drop_placement;
 
-fn floating_drag() -> bool {
-    #[cfg(target_os = "linux")]
-    {
-        host::floating_drag()
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        false
-    }
-}
 pub use text_focus::hud_text_focus;
 pub(super) use text_focus::*;
 pub use types::*;

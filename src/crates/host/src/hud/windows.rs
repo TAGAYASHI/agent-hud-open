@@ -1,9 +1,7 @@
 //! The Windows HUD host: a WebView2 window positioned in physical desktop
 //! pixels, with Win32 button and modifier state. Geometry, hover and drag state
 //! stay in the shared owner.
-pub(super) use super::generic::{
-    global_pointer, panel_builder, set_drag_cursor, set_ignore_cursor, shown,
-};
+pub(super) use super::generic::{global_pointer, panel_builder, set_drag_cursor, shown};
 use super::{HudMonitor, PointerKeys};
 use crate::shell::hud_log;
 #[path = "windows/backdrop.rs"]
@@ -34,6 +32,24 @@ pub(super) const WINDOW_FOLLOWS_DEPTH: bool = false;
 
 pub(super) fn native_drag() -> bool {
     true
+}
+
+/// Windows HUDs are repositioned in physical desktop coordinates, not floated
+/// as cross-platform preview windows.
+pub(super) fn floating_drag() -> bool {
+    false
+}
+
+/// The WebView2 window accepts Tauri's cursor pass-through switch; reported
+/// regions decide which parts stay interactive.
+pub(super) fn set_ignore_cursor(
+    window: &tauri::WebviewWindow,
+    ignored: bool,
+    _regions: &[super::InteractiveRegion],
+) -> Result<(), String> {
+    window
+        .set_ignore_cursor_events(ignored)
+        .map_err(|error| error.to_string())
 }
 
 pub(super) fn fixed_canvas() -> bool {

@@ -40,6 +40,11 @@ pub(super) fn native_drag() -> bool {
     true
 }
 
+/// macOS edge HUDs use the native panel drag path rather than floating X11 windows.
+pub(super) fn floating_drag() -> bool {
+    false
+}
+
 pub(super) fn fixed_canvas() -> bool {
     false
 }
